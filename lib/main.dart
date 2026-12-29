@@ -1,96 +1,79 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(
-      MaterialApp(
-        theme: ThemeData(
-          colorSchemeSeed: Colors.pink,
-          useMaterial3: true,
-        ),
-        home: const WarmupTodoPage(),
-      ),
-    );
+import 'models/task.dart';
+import 'pages/history_page.dart';
+import 'pages/home_page.dart';
+import 'pages/settings_page.dart';
 
-class WarmupTodoPage extends StatefulWidget {
-  const WarmupTodoPage({super.key});
+void main() => runApp(const WarmupApp());
 
-  @override
-  State<WarmupTodoPage> createState() => _WarmupTodoPageState();
-}
-
-class _WarmupTodoPageState extends State<WarmupTodoPage> {
-  final _controller = TextEditingController();
-  final List<String> _items = ['ທວນ Flutter UI', 'ທົດສອບເຊື່ອມ API'];
-  bool _loading = false;
-
-  void _addItem() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _items.insert(0, text);
-      _controller.clear();
-    });
-  }
-
-  Future<void> _refresh() async {
-    setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    setState(() => _loading = false);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+class WarmupApp extends StatelessWidget {
+  const WarmupApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Flutter Warmup'),
-        actions: [
-          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
-        ],
+    return MaterialApp(
+      title: 'Flutter Warmup',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorSchemeSeed: Colors.pink,
+        useMaterial3: true,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(
-                      hintText: 'ເພີ່ມລາຍການ...',
-                      border: OutlineInputBorder(),
-                    ),
-                    onSubmitted: (_) => _addItem(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(onPressed: _addItem, child: const Text('ເພີ່ມ')),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      itemCount: _items.length,
-                      itemBuilder: (context, i) => Card(
-                        child: ListTile(
-                          title: Text(_items[i]),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => setState(() => _items.removeAt(i)),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-          ],
-        ),
+      home: const MainShell(),
+    );
+  }
+}
+
+/// ໂຄງຫຼັກຂອງແອັບ: ສະຫຼັບ 3 ໜ້າດ້ວຍ NavigationBar.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+
+  // ລາຍການທີ່ສຳເລັດແລ້ວ ແບ່ງປັນລະຫວ່າງໜ້າ.
+  final List<Task> _completed = [];
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomePage(
+        onTaskCompleted: (task) => setState(() => _completed.insert(0, task)),
+      ),
+      HistoryPage(
+        completedTasks: _completed,
+        onRestore: (task) => setState(() => _completed.remove(task)),
+        onClear: () => setState(_completed.clear),
+      ),
+      const SettingsPage(),
+    ];
+
+    return Scaffold(
+      body: pages[_index],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.checklist_outlined),
+            selectedIcon: Icon(Icons.checklist),
+            label: 'Todo',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_outlined),
+            selectedIcon: Icon(Icons.history),
+            label: 'ປະຫວັດ',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'ຕັ້ງຄ່າ',
+          ),
+        ],
       ),
     );
   }
